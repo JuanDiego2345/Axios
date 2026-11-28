@@ -11,11 +11,13 @@ import 'bd.dart';
 import 'generadores.dart';
 import 'lexico.dart';
 import 'sintactico.dart';
+import 'validador.dart';
 
 export 'bd.dart';
 export 'generadores.dart';
 export 'lexico.dart';
 export 'sintactico.dart';
+export 'validador.dart';
 
 /// Resultado del pipeline de traducción a ambas lenguas.
 class ResultadoTraducir {
@@ -26,6 +28,14 @@ class ResultadoTraducir {
   final ResultadoOzh? resultadoOzh;
   final int? idHistorial;
 
+  /// Lo que dijo el validador de cada traducción (bitácora V-01).
+  final ResultadoValidacion? validacionKethari;
+  final ResultadoValidacion? validacionOzh;
+
+  /// Resumen guardado en el historial: "válida", "error sintáctico" o el
+  /// estado de cada lengua.
+  final String validacion;
+
   ResultadoTraducir({
     required this.entrada,
     required this.resultadoLexico,
@@ -33,6 +43,9 @@ class ResultadoTraducir {
     this.resultadoKethari,
     this.resultadoOzh,
     this.idHistorial,
+    this.validacionKethari,
+    this.validacionOzh,
+    this.validacion = 'sin validar',
   });
 
   bool get exitoso =>
@@ -73,6 +86,8 @@ class AxiosCli {
   final FaseLexica lexico;
   final GeneradorKethari generadorKethari;
   final GeneradorOzh generadorOzh;
+  final ValidadorKethari validadorKethari;
+  final ValidadorOzh validadorOzh;
 
   AxiosCli({
     required this.db,
@@ -81,6 +96,8 @@ class AxiosCli {
     required this.lexico,
     required this.generadorKethari,
     required this.generadorOzh,
+    required this.validadorKethari,
+    required this.validadorOzh,
   });
 
   /// Crea una instancia de [AxiosCli] resolviendo los archivos de datos y
@@ -104,6 +121,13 @@ class AxiosCli {
         FuenteKethariBd(db, fuenteEspanol, carpeta: '$datos/kethari'));
     final generadorOzh =
         GeneradorOzh(FuenteOzhBd(db, fuenteEspanol, carpeta: '$datos/ozh'));
+    // El validador lee las palabras vigentes de la misma BD, con su propio
+    // analizador de cada lengua (bitácora V-01, V-02).
+    final validadorKethari = ValidadorKethari(
+        VocabularioBd(db, LenguaValidada.kethari),
+        carpeta: '$datos/kethari');
+    final validadorOzh = ValidadorOzh(VocabularioBd(db, LenguaValidada.ozh),
+        carpeta: '$datos/ozh');
 
     return AxiosCli(
       db: db,
@@ -112,14 +136,17 @@ class AxiosCli {
       lexico: lexico,
       generadorKethari: generadorKethari,
       generadorOzh: generadorOzh,
+      validadorKethari: validadorKethari,
+      validadorOzh: validadorOzh,
     );
   }
 
   /// 1. Orden obligatoria: `traducir "<pregunta>"`
   ///
   /// Traduce SIEMPRE a ambas lenguas (Kethari y Ozh) según lo exige el enunciado
-  /// y REGISTRA la pregunta en la tabla `pregunta` de la base de datos con
-  /// validación "sin validar" mientras no exista un componente validador.
+  /// y REGISTRA la pregunta en la tabla `pregunta` de la base de datos.
+  /// Cada traducción pasa por el validador de su lengua: si no la reconoce,
+  /// no sale ("No se transmite nada que el sistema no pueda volver a leer").
   ResultadoTraducir traducir(
     String pregunta, {
     bool conTraza = false,
@@ -133,14 +160,38 @@ class AxiosCli {
     ResultadoKethari? resKethari;
     ResultadoOzh? resOzh;
 
+    ResultadoValidacion? valKethari;
+    ResultadoValidacion? valOzh;
+
     if (resSint.arbol != null) {
       resKethari = generadorKethari.generar(resSint.arbol!);
       resOzh = generadorOzh.generar(resSint.arbol!);
+
+      // 3. Validador: vuelve a leer cada traducción antes de aprobarla.
+      if (resKethari.ok) {
+        valKethari = validadorKethari.validar(resKethari.texto!);
+        if (!valKethari.valida) {
+          resKethari = ResultadoKethari.fallo(
+              'el validador rechazó «${resKethari.texto}»: '
+              '${valKethari.motivo}. No se transmite.',
+              [...resKethari.traza, ...valKethari.traza]);
+        }
+      }
+      if (resOzh.ok) {
+        valOzh = validadorOzh.validar(resOzh.texto!);
+        if (!valOzh.valida) {
+          resOzh = ResultadoOzh.fallo(
+              'el validador rechazó «${resOzh.texto}»: '
+              '${valOzh.motivo}. No se transmite.',
+              [...resOzh.traza, ...valOzh.traza]);
+        }
+      }
     }
 
-    // 3. Persistencia en la Base de Datos (Axios exige que ninguna pregunta se pierda)
-    // Sin validador activo, se guarda como "sin validar" si la sintaxis fue correcta
-    final validacionTexto = resSint.arbol != null ? 'sin validar' : 'error sintáctico';
+    // 4. Persistencia en la Base de Datos (Axios exige que ninguna pregunta se pierda)
+    final validacionTexto = resSint.arbol == null
+        ? 'error sintáctico'
+        : _resumenValidacion(valKethari, valOzh);
 
     // Determinar texto corregido si hubo correcciones ortográficas
     final textoCorregido = resLex.correcciones.isNotEmpty
@@ -165,7 +216,23 @@ class AxiosCli {
       resultadoKethari: resKethari,
       resultadoOzh: resOzh,
       idHistorial: id,
+      validacionKethari: valKethari,
+      validacionOzh: valOzh,
+      validacion: validacionTexto,
     );
+  }
+
+  /// "válida" si las dos lenguas pasaron el validador; si no, el estado de
+  /// cada una ("Kethari: válida; Ozh: sin traducción").
+  static String _resumenValidacion(
+      ResultadoValidacion? kethari, ResultadoValidacion? ozh) {
+    String estado(String lengua, ResultadoValidacion? v) => v == null
+        ? '$lengua: sin traducción'
+        : v.valida
+            ? '$lengua: válida'
+            : '$lengua: rechazada';
+    if (kethari?.valida == true && ozh?.valida == true) return 'válida';
+    return '${estado('Kethari', kethari)}; ${estado('Ozh', ozh)}';
   }
 
   /// 2. Orden obligatoria: `cargar <archivo>`

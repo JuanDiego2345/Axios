@@ -59,6 +59,7 @@ class ApiAxios {
       'ozh': generador(r.resultadoOzh?.texto, r.resultadoOzh?.error,
           r.resultadoOzh?.traza, r.resultadoOzh != null),
       'idHistorial': r.idHistorial,
+      'validacion': r.validacion,
     };
   }
 
