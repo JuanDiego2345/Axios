@@ -1,7 +1,7 @@
 # Interfaz del módulo de generadores
 
 > **Estado: generador de Kethari con cantidades en base 6 (19/11/2026).**
-> Pendiente: generador de Ozh y validador (semana 2).
+
 
 ## Cómo se usa
 
@@ -85,3 +85,19 @@ r.advertencias;  // avisos que no impiden traducir (K-07)
 Orden: `[ʔoka|venu] [ne] [ʔa-]verbo partícula sujeto objeto [interrogativo]`.
 La partícula sale de `datos/ozh/gramatica.json` → `particulas.reglas`: se usa
 la primera regla que coincide con el tiempo y la persona del sujeto (O-01).
+
+## Validador
+
+```dart
+import 'package:cli/validador.dart';
+
+final vk = ValidadorKethari(VocabularioBd(db, LenguaValidada.kethari));
+final r = vk.validar('kom ulesh vinime ka');
+r.valida;   // true
+r.motivo;   // por qué se rechazó (null si es válida)
+r.traza;    // cómo leyó cada palabra
+```
+
+`AxiosCli.traducir` valida las dos traducciones: si una se rechaza, no sale y
+el historial lo registra (V-01). `ResultadoTraducir` trae `validacionKethari`,
+`validacionOzh` y `validacion` (el texto guardado en el historial).

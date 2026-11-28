@@ -124,3 +124,27 @@ El primer generador de Ozh entró con el PR del CLI (#20). Se revisó contra el 
 - **Opciones:** (a) quitar `ʔoka` del pasado; (b) seguir el manual y poner `ʔoka`.
 - **Decisión:** (b). El manual dice que el pasado lleva `ʔoka`, y las señales de los días 1 y 8 lo traen. Lo más probable es que el día 4 sea presente ("no vemos") y el decodificador lo haya pasado al pasado. Fuera del marcador, la traducción coincide (orden, partícula y palabras).
 - **Prueba:** "día 4: con pasado sale ʔoka; la señal no lo trae (O-05)".
+
+## Validador
+
+Pruebas en `cli/test/validador/validador_test.dart` y en los 30 pares de `cli/test/cli_test.dart` (todas las traducciones deben salir "válida").
+
+### V-01 · 28/11/2026 · Qué hace el validador y qué pasa si rechaza
+- **Problema:** Axios exige que "no se transmite nada que el sistema no pueda volver a leer": antes de aprobar una traducción, el sistema la analiza con su propio analizador de Kethari y de Ozh. El historial guardaba "sin validar".
+- **Opciones:** (a) volver a generar desde el árbol y comparar textos; (b) un analizador léxico y sintáctico de cada lengua, escrito a mano, que lee la frase sin saber de dónde viene.
+- **Decisión:** (b). (a) no comprueba nada: un error del generador se repetiría y la comparación lo daría por bueno. El validador no importa nada de los generadores. Cada uno tiene:
+  - **Analizador léxico:** da todas las lecturas posibles de cada palabra (pronombre, sustantivo con o sin `-esh`, verbo con `nu-`/`-ok`/`-ime` o `ʔa-`, cantidad, partícula…). Una palabra sin lectura se rechaza.
+  - **Analizador sintáctico:** descendente recursivo con vuelta atrás sobre la gramática del manual (escrita en la cabecera de `validador_kethari.dart` y `validador_ozh.dart`): orden de la oración, verbo único en su lugar, `ka` al final y el interrogativo al principio en Kethari; tiempo al principio, `ne` delante del verbo, partícula obligatoria justo después, `ʔa-` e interrogativo al final en Ozh; sujeto obligatorio; concordancia número-plural en Kethari; cantidades sin ceros a la izquierda.
+  - Si una traducción se rechaza, **no sale**: `traducir` la cambia por la explicación ("el validador rechazó … No se transmite") y el historial guarda "Kethari: rechazada" u "Ozh: rechazada". Si las dos pasan, guarda "válida".
+- **Prueba:** grupos "las 10 señales del registro son válidas" y "rechaza frases que no cumplen el manual" (Kethari y Ozh).
+
+### V-02 · 28/11/2026 · De dónde saca las palabras
+- **Problema:** el validador tiene que reconocer las mismas palabras que se pueden transmitir, incluidas las que cambian con `cargar`.
+- **Opciones:** (a) los JSON de `datos/`; (b) la base de datos vigente.
+- **Decisión:** (b), como los generadores (K-11): `VocabularioBd` lee la versión vigente en cada validación. Las celdas con dos palabras (`anul|anir`) aceptan las dos, porque las dos aparecen en señales. Las reglas (afijos, partículas, base) salen de `gramatica.json`, no del código. `VocabularioJson` queda para pruebas sin BD.
+- **Prueba:** "teka sigue siendo Kethari tras la corrección (sustantivo)" y las señales `anul` de los días 2 y 7.
+
+### V-03 · 28/11/2026 · Lo que el validador no puede saber
+- **Problema:** el validador revisa la forma de la frase, no su significado.
+- **Decisión:** acepta una frase bien formada aunque diga otra cosa que la pregunta (por ejemplo `iresh teka thal` es válida). Comprobar el sentido es tarea del generador y de las pruebas de pares; el validador garantiza que nada mal formado salga. Tampoco decide la partícula Ozh correcta (O-01): solo exige que haya una de las tres.
+- **Prueba:** "teka sigue siendo Kethari tras la corrección (sustantivo)".
