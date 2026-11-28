@@ -146,15 +146,15 @@ void main() {
             reason: 'Debe generar traducción a Ozh para "$espanol"');
         expect(r.traduccionOzh, isNotEmpty);
 
-        // 4. Debe guardarse en la BD con validación "sin validar"
+        // 4. Debe guardarse en la BD con el resultado del validador (V-01)
         final historial = axios.historial();
         expect(historial, isNotEmpty);
         final ultimo = historial.last;
         expect(ultimo['original'], equals(espanol));
         expect(ultimo['kethari'], equals(esperadoKethari));
         expect(ultimo['ozh'], equals(r.traduccionOzh));
-        expect(ultimo['validacion'], equals('sin validar'),
-            reason: 'Sin componente validador debe registrarse como "sin validar"');
+        expect(ultimo['validacion'], equals('válida'),
+            reason: 'Las dos traducciones deben pasar el validador');
       });
     });
   });
