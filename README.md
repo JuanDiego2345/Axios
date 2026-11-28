@@ -1,20 +1,14 @@
-## Convención de Ramas y Commits
+@'
+# Axios CLI — Sistema de Comunicación Interespecie
 
-Para mantener un historial limpio y estructurado en el repositorio, seguimos la siguiente convención para el nombrado de ramas y mensajes de commit.
+Aplicación de consola (CLI) para la traducción entre el español y lenguas alienígenas (Kethari y Ozh), con análisis léxico, análisis sintáctico por descenso recursivo, generación de lenguaje y persistencia completa en SQLite.
 
 ---
 
-### Nombramiento de Ramas
+## 1. Requisitos Previos
 
-Las ramas deben llevar la estructura `tipo/componente-descripcion`:
-
-* **Estructura base:** `<tipo>/<módulo>-<funcionalidad>`
-* **Tipos comunes:** `feature/`, `fix/`, `refactor/`
-
-#### Ejemplos de Ramas:
-```text
-feature/analizador-lexico
-feature/analizador-sintactico
-feature/generador-kethari
-feature/generador-oz
-fix/normalizador-caracteres-especiales
+- **Dart SDK**: `^3.13.5` o superior instalado.
+- Instalar dependencias del proyecto (desde la carpeta `cli/`):
+  ```bash
+  cd cli
+  dart pub get
