@@ -240,6 +240,15 @@ void _manejarComandoTraducir(
     }
   }
 
+  for (final v in [r.validacionKethari, r.validacionOzh]) {
+    if (traza && v != null) {
+      stdout.writeln('\n[Validador ${v.lengua}]');
+      for (final paso in v.traza) {
+        stdout.writeln('  $paso');
+      }
+    }
+  }
+
   stdout.writeln('\n========================================');
   if (r.resultadoKethari?.ok == true) {
     stdout.writeln('Traducción (Kethari): ${r.traduccionKethari}');
@@ -257,7 +266,7 @@ void _manejarComandoTraducir(
     stderr.writeln('No se pudo traducir: ${r.error}');
   }
   stdout.writeln('========================================');
-  stdout.writeln('[Pregunta registrada en BD - ID: ${r.idHistorial} (sin validar)]\n');
+  stdout.writeln('[Pregunta registrada en BD - ID: ${r.idHistorial} (${r.validacion})]\n');
 }
 
 void _manejarComandoCargar(String rutaArchivo, AxiosCli axios) {

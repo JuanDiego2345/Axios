@@ -217,7 +217,8 @@ $('form-traducir').addEventListener('submit', async (ev) => {
       tarjetaLengua('Kethari', r.kethari), tarjetaLengua('Ozh', r.ozh));
 
     const resumen = el('div', { class: 'panel' }, ...partes);
-    resumen.prepend(el('div', { class: 'vacio' }, `Registrada en el historial (#${r.idHistorial ?? '—'})`));
+    resumen.prepend(el('div', { class: 'vacio' },
+      `Registrada en el historial (#${r.idHistorial ?? '—'}) · Validación: ${r.validacion ?? '—'}`));
 
     const salida = [resumen, lenguas];
 
