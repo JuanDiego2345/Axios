@@ -7,7 +7,15 @@ Traductor de **español a Kethari y Ozh**. Recibe preguntas tal como llegan (sin
 
 Incluye: normalizador, analizador léxico (AFD escrito a mano), corrector con distancia de Levenshtein, morfología verbal, analizador sintáctico descendente recursivo, árbol intermedio, dos generadores, validador y persistencia en SQLite. Todo funciona **sin conexión** y sin librerías de traducción, de NLP ni generadores de analizadores.
 
+## Integrantes
 
+- Juan Hernández
+- Jacobo Cañas
+- Juan Diego López
+- Samuel Sánchez
+- Heily Ríos
+
+---
 
 ## 1. Requisitos
 
@@ -21,48 +29,64 @@ dart pub get
 
 > `sqlite3` usa enlaces nativos (FFI). La primera vez que se ejecuta, `dart pub get` descarga la biblioteca nativa, por lo que necesita internet **solo en ese momento**.
 
+---
 
+## 2. Crear la base de datos (obligatorio la primera vez)
 
-## 2. Primer uso (paso a paso)
+La base de datos `datos/axios.db` **no viene en el repositorio** (`*.db` está en `.gitignore`). Se crea y se llena con un script. Sin este paso no hay palabras que traducir, porque el léxico de Kethari y Ozh vive en la base de datos y no en el código.
 
-Todos los comandos se ejecutan desde la carpeta `cli/`.
-
-**1. Instalar dependencias**
+Desde la carpeta `cli/`:
 
 ```bash
 dart pub get
+dart run bin/crear_bd.dart
 ```
 
-**2. Crear la base de datos y cargar el manual**
+El script crea las tablas y carga los archivos **en este orden**:
 
-La base de datos `datos/axios.db` se crea sola la primera vez que se ejecuta el programa (el esquema está en `lib/bd/esquema.dart`). No viene en el repositorio (`*.db` está en `.gitignore`), así que hay que llenarla con el léxico del manual:
+| Orden | Archivo | Qué contiene |
+|---|---|---|
+| 1 | `datos/lexico_inicial.csv` | Léxico del manual (versión 0.7), 49 filas |
+| 2 | `datos/senales_semana1.txt` | Las 15 señales de la semana 1 |
+
+El orden importa: primero el léxico, porque las correcciones del manual (semana 2) se aplican sobre palabras que ya existen. Si falta el léxico, la carga de la semana 2 falla.
+
+Para borrar la base y crearla de nuevo (se pierde el historial):
+
+```bash
+dart run bin/crear_bd.dart --rehacer
+```
+
+<details>
+<summary>Lo mismo a mano, con la orden <code>cargar</code></summary>
 
 ```bash
 dart run bin/cli.dart cargar datos/lexico_inicial.csv
-```
-
-**3. Cargar las señales de la semana 1**
-
-```bash
 dart run bin/cli.dart cargar datos/senales_semana1.txt
 ```
 
-**4. Traducir**
+</details>
+
+### Semana 2 (no va en la base inicial)
+
+Axios publica un archivo nuevo al empezar la semana 2. Se incorpora **sin tocar el código** y después de la base inicial:
 
 ```bash
+dart run bin/cli.dart cargar datos/senales_semana2.txt
+```
+
+Agrega 6 señales y aplica la corrección del manual `teka` (de "tierra" a "territorio reclamado"): la versión anterior se conserva con su fecha. Cargar el mismo archivo otra vez no duplica nada.
+
+### Comprobar que quedó bien
+
+```bash
+dart run bin/cli.dart palabra agua
 dart run bin/cli.dart traducir "¿Cuándo vendrán ustedes?"
 ```
 
-Salida esperada:
+Debe mostrar `dahl` / `naʔ` para "agua", y la traducción `kom ulesh vinime ka` / `ʔasur mar shavi wem`.
 
-```text
-Traducción (Kethari): kom ulesh vinime ka
-Traducción (Ozh):     ʔasur mar shavi wem
-```
-
-> Sin el paso 2 no hay palabras que traducir, porque el léxico de Kethari y Ozh vive en la base de datos y no en el código.
-
-
+---
 
 ## 3. Compilar y ejecutar
 
@@ -101,6 +125,7 @@ El ejecutable queda en:
 ./build/bundle/bin/cli --help
 ```
 
+---
 
 ## 4. Órdenes
 
@@ -198,7 +223,7 @@ axios> salir
 
 Si se escribe una frase sin orden, se traduce directamente.
 
-
+---
 
 ## 6. Interfaz gráfica (bonus)
 
@@ -208,7 +233,7 @@ dart run bin/gui.dart [--puerto 8080] [--no-abrir]
 
 Abre el navegador en `http://127.0.0.1:8080` con las mismas órdenes del CLI. Debe ejecutarse desde la carpeta `cli/` (usa `web/index.html`).
 
-
+---
 
 ## 7. Pruebas
 
@@ -232,6 +257,7 @@ Axios/
 └── cli/
     ├── bin/
     │   ├── cli.dart         # CLI y consola interactiva
+    │   ├── crear_bd.dart    # crea y llena la base de datos inicial
     │   └── gui.dart         # interfaz gráfica
     ├── lib/
     │   ├── lexico/          # normalizador, AFD, corrector, números en letras
@@ -271,6 +297,8 @@ español → normalizador → analizador léxico (AFD) → corrector (Levenshtei
 - **Bitácora de decisiones:** `docs/` (decisiones fechadas con el problema, las alternativas, la decisión y la prueba).
 - **Memoria:** `docs/` (BNF, autómata, modelo de datos con diagrama y análisis de errores).
 - **Uso de IA:** se declara en la memoria, como exige el enunciado.
+
+---
 
 ## 10. Convención de ramas y commits
 
