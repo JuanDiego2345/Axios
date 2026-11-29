@@ -75,11 +75,14 @@ dart run bin/cli.dart traducir "¿Cuándo vendrán ustedes?" -a -t
 ```
 
 ### 2. `cargar <archivo>`
-Carga un archivo CSV (de léxico o de señales) en la base de datos SQLite con control de versiones:
+Carga un archivo CSV (de léxico o de señales) o un archivo en formato oficial de Axios (`SENAL|...` y `CORRECCION|...`) en la base de datos SQLite con control de versiones:
 ```bash
 dart run bin/cli.dart cargar datos/lexico_inicial.csv
-dart run bin/cli.dart cargar datos/senales_inicial.csv
+dart run bin/cli.dart cargar datos/senales_semana1.txt
+dart run bin/cli.dart cargar datos/senales_semana2.txt
 ```
+
+> **Inicialización en un clon nuevo:** Si `datos/axios.db` no existe o tiene el léxico vacío al arrancar el CLI o la GUI, el programa carga automáticamente `datos/lexico_inicial.csv`. Si realizas cargas manuales desde una BD vacía, respeta este orden: **`lexico_inicial.csv` $\rightarrow$ `senales_semana1.txt` $\rightarrow$ `senales_semana2.txt`** (ya que `senales_semana2.txt` corrige el significado previo de `teka`).
 
 ### 3. `historial [desde <fecha>]`
 Consulta el registro cronológico de todas las preguntas traducidas o intentadas, junto con su estado y traducción:
