@@ -75,6 +75,42 @@ void main() {
       final inexistente = axios.palabra('terminoInexistente123');
       expect(inexistente, isNull);
     });
+
+    test('cargar senales_semana2.txt cambia la traducción de "Queremos tierra"', () {
+      axios.cargar('datos/lexico_inicial.csv');
+
+      // Antes de la semana 2, "tierra" en Kethari es "teka".
+      final antes = axios.traducir('Queremos tierra');
+      expect(antes.traduccionKethari, equals('anir teka thal'));
+      expect(antes.traduccionOzh, isNotNull);
+
+      // Al cargar senales_semana2.txt, "teka" pasa a significar "territorio reclamado"
+      // y "tierra" deja de tener traducción en Kethari.
+      final carga = axios.cargar('datos/senales_semana2.txt');
+      expect(carga.filas, greaterThan(0));
+
+      final despues = axios.traducir('Queremos tierra');
+      expect(despues.traduccionKethari, isNot(equals(antes.traduccionKethari)));
+      expect(despues.traduccionKethari, isNull);
+      expect(despues.resultadoKethari?.ok, isFalse);
+      // En Ozh "tierra" sigue siendo "mak".
+      expect(despues.traduccionOzh, equals(antes.traduccionOzh));
+    });
+
+    test('BD vacía se inicializa con lexico_inicial.csv y permite cargar senales_semana2.txt', () {
+      final cliInicializado = AxiosCli.crear(
+        rutaDatos: 'datos',
+        dbCustom: abrirBd(':memory:'),
+        inicializarSiVacia: true,
+      );
+      try {
+        expect(cliInicializado.palabra('tierra')?.kethari, equals('teka'));
+        final carga = cliInicializado.cargar('datos/senales_semana2.txt');
+        expect(carga.filas, greaterThan(0));
+      } finally {
+        cliInicializado.cerrar();
+      }
+    });
   });
 
   group('AxiosCli - Batería de 30 pares de traducción (Español -> Kethari y Ozh)', () {

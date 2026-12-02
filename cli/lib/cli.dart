@@ -102,15 +102,31 @@ class AxiosCli {
 
   /// Crea una instancia de [AxiosCli] resolviendo los archivos de datos y
   /// abriendo la base de datos SQLite en [rutaBd] (o en memoria para tests).
+  ///
+  /// Si [inicializarSiVacia] es `true` (por defecto cuando no se pasa
+  /// [dbCustom]) y la tabla `lexico` está vacía, carga `lexico_inicial.csv`
+  /// automáticamente para que el sistema funcione en un clon nuevo.
   factory AxiosCli.crear({
     String? rutaDatos,
     String? rutaBd,
     Database? dbCustom,
+    bool? inicializarSiVacia,
   }) {
     final datos = rutaDatos ?? _resolverRutaDatos() ?? 'datos';
     final db = dbCustom ?? abrirBd(rutaBd ?? '$datos/axios.db');
 
     final lexicoRepo = LexicoRepo(db);
+    final debeInicializar = inicializarSiVacia ?? (dbCustom == null);
+    if (debeInicializar) {
+      final totalLexico =
+          db.select('SELECT COUNT(*) AS n FROM lexico').first['n'] as int;
+      if (totalLexico == 0) {
+        final lexicoInicial = File('$datos/lexico_inicial.csv');
+        if (lexicoInicial.existsSync()) {
+          lexicoRepo.cargarLexico(lexicoInicial.path);
+        }
+      }
+    }
 
     final fuenteEspanol = FuenteLexicoJson('$datos/espanol');
     final parser = AnalizadorSintactico.desde(fuenteEspanol);
