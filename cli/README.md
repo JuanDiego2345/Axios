@@ -58,7 +58,7 @@ Si se ejecuta sin argumentos, inicia la **consola interactiva (REPL)**.
 El CLI implementa las cuatro órdenes fundamentales del sistema Axios:
 
 ### 1. `traducir "<pregunta>"`
-Procesa una pregunta u oración en español a través del pipeline (Fase Léxica $\rightarrow$ Analizador Sintáctico $\rightarrow$ Generadores Kethari y Ozh), entregando **ambas lenguas** simultáneamente, y **registra obligatoriamente cada consulta en la base de datos** (`axios.db`) con estado `sin validar` para garantizar que ninguna pregunta se pierda.
+Procesa una pregunta u oración en español a través del pipeline (Fase Léxica $\rightarrow$ Analizador Sintáctico $\rightarrow$ Generadores Kethari y Ozh), entregando **ambas lenguas** simultáneamente, y **registra obligatoriamente cada consulta en la base de datos** (`axios.db`) con el resultado del validador (`válida`, o qué lengua fue `rechazada`) para garantizar que ninguna pregunta se pierda.
 
 ```bash
 dart run bin/cli.dart traducir "¿Cuándo vendrán ustedes?"
