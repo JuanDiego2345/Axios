@@ -47,11 +47,9 @@ Formato: problema, opciones, decisión y prueba que la demuestra
 - **Decisión:** (b). Ignorarla cambia el sentido de la pregunta, y la regla de Axios es "no traduzcan nada que no entiendan". Solo "a" está en el vocabulario ("ir a" y la "a" personal).
 - **Prueba:** `analizador_sintactico_test.dart` → "palabra fuera del vocabulario" (mismo mecanismo).
 
-### S-08 · 12/11/2026 → resuelta el 24/11/2026 · "ser vivo"
+### S-08 · 12/11/2026 · "ser vivo" (pendiente)
 - **Problema:** el manual traduce "criatura, ser vivo" como `yorr`/`fen`, pero "ser" también es verbo.
-- **Decisión provisional (12/11):** solo "criatura" está en el vocabulario. Se revisa en la semana 2.
-- **Decisión final (24/11):** "ser vivo" entra como sustantivo de dos palabras con el concepto `CRIATURA` (ver S-17). Como el parser prueba primero la forma más larga, en "¿Es él un ser vivo?" lee "es" como verbo y "ser vivo" como sustantivo.
-- **Prueba:** `analizador_sintactico_test.dart` → "¿Es él un ser vivo?: ser vivo es CRIATURA".
+- **Decisión provisional:** solo "criatura" está en el vocabulario. Se revisa en la semana 2.
 
 ### S-09 · 12/11/2026 · "tu/tú" y "el/él" sin tilde
 - **Problema:** el normalizador quita las tildes, así que "tu planeta" y "tú vienes" llegan igual.
@@ -81,27 +79,3 @@ Formato: problema, opciones, decisión y prueba que la demuestra
 - **Opciones:** (a) ignorar la "a"; (b) leerla en `<clausula>` y usarla para saber que el interrogativo es el objeto.
 - **Decisión:** (b). `<clausula> ::= [ PREPOSICION ] <interrogativo> <nucleo> | <nucleo>`. La "a" solo se lee si la sigue un interrogativo, así que la gramática sigue siendo LL(1). Con "a", el interrogativo nunca es el sujeto, igual que en "vieron a las criaturas". Con (a), "¿a quién escuchan?" y "¿quién escucha?" darían el mismo árbol. "de/en dónde" siguen sin traducirse (S-07).
 - **Prueba:** `analizador_sintactico_test.dart` → grupo "preposición antes del interrogativo".
-
-### S-14 · 24/11/2026 · Pronombres pegados antes del verbo
-- **Problema:** la señal Kethari del día 4 dice "Nosotros no los vimos a ustedes". El "los" va pegado al verbo y el parser no lo esperaba ahí. Además, "los" también es artículo ("los mensajes llegaron").
-- **Opciones:** (a) ignorar el pronombre; (b) leerlo como `CLITICO` y usarlo como objeto.
-- **Decisión:** (b). `<nucleo>` acepta un `CLITICO` justo antes del verbo, y solo se lee así si lo sigue un verbo conjugado; si no, "los", "las" y "la" son artículos. El clítico es el objeto ("¿Nos escuchan?"). Si la oración repite el objeto con "a", manda ese: en "no los vimos a ustedes" el objeto es ustedes, que es más preciso que "los". Si ya hay otro objeto ("¿Qué nos envían?"), se rechaza con una explicación, porque el manual no muestra cómo decir dos objetos. Con (a), "¿Nos escuchan?" perdería el objeto.
-- **Prueba:** `analizador_sintactico_test.dart` → grupo "pronombres pegados al verbo".
-
-### S-15 · 24/11/2026 · Adverbios de tiempo
-- **Problema:** la señal Ozh del día 1 se traduce "Antes enviamos un mensaje", y "enviamos" puede ser presente o pasado. Por S-03 se elegía el presente.
-- **Opciones:** (a) ignorar el adverbio; (b) traducirlo como una palabra más; (c) usarlo para elegir el tiempo del verbo.
-- **Decisión:** (c). Cada adverbio de `palabras.json` dice qué tiempo prefiere: "antes" el pasado, "después" el futuro. Si el verbo tiene varios análisis, van primero los de ese tiempo. "antes" y "después" equivalen a los marcadores de Ozh ʔoka y venu, así que el tiempo del árbol ya los produce y no hace falta traducirlos aparte. "ya" no tiene palabra en el manual: solo sirve para elegir el tiempo, y se avisa. El adverbio puede ir al principio, después del sujeto o al final.
-- **Prueba:** `analizador_sintactico_test.dart` → grupo "adverbios de tiempo".
-
-### S-16 · 24/11/2026 · ningún / ninguna
-- **Problema:** la señal Ozh del día 4 se traduce "No vimos ninguna nave". "ninguna" no era artículo, posesivo ni número.
-- **Opciones:** (a) tratarlo como la cantidad 0; (b) tratarlo como determinante negativo que deja la oración negada.
-- **Decisión:** (b). La señal Ozh dice "ne ʔim zi ʔenka gor": usa la negación `ne` y la nave va sin número. `<determinante>` ahora acepta `NEGATIVO`, y la oración queda negada aunque no haya "no" ("Ninguna nave llegó"). Con (a) se habría escrito un cero que la señal no tiene.
-- **Prueba:** `analizador_sintactico_test.dart` → grupo "ningún / ninguna".
-
-### S-17 · 24/11/2026 · Sustantivos de varias palabras
-- **Problema:** la corrección del manual v0.8 cambia `teka` a "territorio reclamado", y la señal Kethari del día 8 habla de "territorios reclamados". También queda pendiente "ser vivo" (S-08).
-- **Opciones:** (a) tratar cada caso aparte en el código; (b) guardar en `palabras.json` sustantivos de varias palabras y que el parser busque primero la forma más larga.
-- **Decisión:** (b). Los sustantivos compuestos están en los datos como cualquier otro, con su singular y su plural, así que se pueden agregar sin tocar el código. Si una secuencia de palabras forma un sustantivo, gana la más larga: "territorios reclamados" es un solo `SUSTANTIVO`. (a) iría contra la regla de no escribir el léxico en el código.
-- **Prueba:** `analizador_sintactico_test.dart` → grupo "sustantivos de varias palabras".
